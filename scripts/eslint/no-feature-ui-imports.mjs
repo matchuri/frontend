@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 const sourceRoot = fileURLToPath(new URL("../../src/", import.meta.url));
 
-export default {
+const noFeatureUiImports = {
   meta: {
     type: "problem",
     schema: [],
@@ -47,3 +47,5 @@ export default {
     };
   },
 };
+
+export default noFeatureUiImports;
