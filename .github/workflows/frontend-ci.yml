@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - develop
+      - 'codex/phase5-*'
   push:
     branches:
       - main
@@ -27,6 +28,9 @@ jobs:
 
       - name: Prepare CI env
         run: cp .env.example .env.local
+
+      - name: Test frontend lint rule
+        run: node --test scripts/eslint/no-feature-ui-imports.test.mjs
 
       - name: Lint
         run: npm run lint
