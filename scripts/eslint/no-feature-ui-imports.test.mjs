@@ -11,7 +11,7 @@ async function check(filePath, code) {
   return result.messages.filter((message) => message.ruleId === ruleId);
 }
 
-test("warns on feature UI imports from domain and infrastructure", async () => {
+test("rejects feature UI imports from domain and infrastructure", async () => {
   const examples = [
     ["example/domain/model.ts", "import type { Card } from '@/features/another/ui/Card';"],
     ["example/infrastructure/api/client.ts", "export * from '../../ui';"],
@@ -22,7 +22,7 @@ test("warns on feature UI imports from domain and infrastructure", async () => {
   for (const [file, code] of examples) {
     const findings = await check(`src/features/${file}`, code);
     assert.equal(findings.length, 1, code);
-    assert.equal(findings[0].severity, 1, code);
+    assert.equal(findings[0].severity, 2, code);
   }
 });
 

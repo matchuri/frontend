@@ -9,7 +9,7 @@ const eslintConfig = defineConfig([
   {
     files: ["src/features/*/{domain,infrastructure}/**/*.{js,jsx,mjs,ts,tsx,mts}"],
     plugins: { matchuri: { rules: { "no-feature-ui-imports": noFeatureUiImports } } },
-    rules: { "matchuri/no-feature-ui-imports": "warn" },
+    rules: { "matchuri/no-feature-ui-imports": "error" },
   },
   // Override default ignores of eslint-config-next.
   globalIgnores([
