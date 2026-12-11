@@ -3,6 +3,7 @@
 import {
     useCallback,
     useEffect,
+    useRef,
     useState,
 } from "react";
 
@@ -33,11 +34,79 @@ export function usePresetProfileImage({
         setSelectedPresetProfileImageId,
     ] = useState<number | null>(null);
 
-    const [isLoading, setIsLoading] = useState(false);
+    const [isLoading, setIsLoading] = useState(enabled);
     const [isSaving, setIsSaving] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-    const fetchPresetImages = useCallback(async () => {
+    const requestSequenceRef = useRef(0);
+
+    const requestKey = JSON.stringify([
+        enabled,
+        currentProfileImageUrl,
+    ]);
+
+    const [
+        previousRequestKey,
+        setPreviousRequestKey,
+    ] = useState(requestKey);
+
+    if (previousRequestKey !== requestKey) {
+        setPreviousRequestKey(requestKey);
+        setIsLoading(enabled);
+
+        if (enabled) {
+            setErrorMessage(null);
+        }
+    }
+
+    const fetchPresetImages = useCallback(() => {
+        if (!enabled) {
+            return Promise.resolve();
+        }
+
+        const sequence = ++requestSequenceRef.current;
+
+        return fetchPresetProfileImages()
+            .then((images) => {
+                if (requestSequenceRef.current !== sequence) {
+                    return;
+                }
+
+                setPresetImages(images);
+
+                const currentPreset =
+                    images.find(
+                        (image) =>
+                            image.imageUrl ===
+                            currentProfileImageUrl,
+                    ) ?? null;
+
+                setSelectedPresetProfileImageId(
+                    currentPreset?.presetProfileImageId ?? null,
+                );
+            })
+            .catch((error: unknown) => {
+                if (requestSequenceRef.current !== sequence) {
+                    return;
+                }
+
+                setErrorMessage(
+                    error instanceof Error
+                        ? error.message
+                        : "프로필 이미지 목록을 불러오지 못했습니다.",
+                );
+            })
+            .finally(() => {
+                if (requestSequenceRef.current === sequence) {
+                    setIsLoading(false);
+                }
+            });
+    }, [
+        currentProfileImageUrl,
+        enabled,
+    ]);
+
+    const refetchPresetImages = useCallback(async () => {
         if (!enabled) {
             return;
         }
@@ -45,35 +114,15 @@ export function usePresetProfileImage({
         setIsLoading(true);
         setErrorMessage(null);
 
-        try {
-            const images = await fetchPresetProfileImages();
-
-            setPresetImages(images);
-
-            const currentPreset =
-                images.find(
-                    (image) => image.imageUrl === currentProfileImageUrl
-                ) ?? null;
-
-            setSelectedPresetProfileImageId(
-                currentPreset?.presetProfileImageId ?? null
-            );
-        } catch (error) {
-            setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : "프로필 이미지 목록을 불러오지 못했습니다.",
-            );
-        } finally {
-            setIsLoading(false);
-        }
-    }, [
-        currentProfileImageUrl,
-        enabled,
-    ]);
+        await fetchPresetImages();
+    }, [enabled, fetchPresetImages]);
 
     useEffect(() => {
         void fetchPresetImages();
+
+        return () => {
+            requestSequenceRef.current += 1;
+        };
     }, [fetchPresetImages]);
 
     const selectPresetImage = (
@@ -90,8 +139,8 @@ export function usePresetProfileImage({
 
     const savePresetImage =
         async (): Promise<UpdatedProfileImage | null> => {
-            if (
-                selectedPresetProfileImageId === null || isSaving
+            if (selectedPresetProfileImageId === null ||
+                isSaving
             ) {
                 return null;
             }
@@ -123,6 +172,6 @@ export function usePresetProfileImage({
         errorMessage,
         selectPresetImage,
         savePresetImage,
-        refetchPresetImages: fetchPresetImages,
+        refetchPresetImages,
     };
 }

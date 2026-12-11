@@ -1,39 +1,54 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { LocationSetting } from "@/features/locationSetting/domain/model/LocationSetting";
 import { locationSettingApi } from "@/features/locationSetting/infrastructure/api/locationSettingApi";
 
 export function useLocationSetting() {
-    const [location, setLocation] =
-        useState<LocationSetting | null>(null);
-
+    const [location, setLocation] = useState<LocationSetting | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-    const [errorMessage, setErrorMessage] =
-        useState<string | null>(null);
+    const requestSequenceRef = useRef(0);
 
-    const fetchLocation = useCallback(async () => {
+    const fetchLocation = useCallback(() => {
+        const sequence = ++requestSequenceRef.current;
+
+        return locationSettingApi.fetchMyLocation()
+            .then((savedLocation) => {
+                if (requestSequenceRef.current !== sequence) {
+                    return;
+                }
+
+                setLocation(savedLocation);
+            })
+            .catch((error: unknown) => {
+                if (requestSequenceRef.current !== sequence) {
+                    return;
+                }
+
+                setLocation(null);
+
+                setErrorMessage(
+                    error instanceof Error
+                        ? error.message
+                        : "개인 위치 정보를 불러오지 못했습니다.",
+                );
+            })
+            .finally(() => {
+                if (requestSequenceRef.current === sequence) {
+                    setIsLoading(false);
+                }
+            });
+    }, []);
+
+    const refetchLocation = useCallback(async () => {
         setIsLoading(true);
         setErrorMessage(null);
 
-        try {
-            const savedLocation = await locationSettingApi.fetchMyLocation();
-
-            setLocation(savedLocation);
-        } catch (error) {
-            setLocation(null);
-
-            setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : "개인 위치 정보를 불러오지 못했습니다.",
-            );
-        } finally {
-            setIsLoading(false);
-        }
-    }, []);
+        await fetchLocation();
+    }, [fetchLocation]);
 
     const saveLocation = useCallback(
         async (
@@ -72,6 +87,10 @@ export function useLocationSetting() {
 
     useEffect(() => {
         void fetchLocation();
+
+        return () => {
+            requestSequenceRef.current += 1;
+        };
     }, [fetchLocation]);
 
     return {
@@ -80,6 +99,6 @@ export function useLocationSetting() {
         isSaving,
         errorMessage,
         saveLocation,
-        refetchLocation: fetchLocation,
+        refetchLocation,
     };
 }
