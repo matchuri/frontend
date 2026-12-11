@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-
 import { fetchRecommendationRestaurants } from "@/features/recommendationRestaurant/application/usecase/fetchRecommendationRestaurants";
 import {
     createRestaurantSearchRadiusSteps,
@@ -27,24 +26,61 @@ export function useRecommendationRestaurants({
     baseRadiusMeters,
     selectFirstRestaurant = true,
 }: UseRecommendationRestaurantsParams) {
+    const canSearch =
+        Boolean(menuName.trim()) &&
+        Number.isFinite(latitude) &&
+        Number.isFinite(longitude);
+
     const [restaurants, setRestaurants] = useState<
         readonly RecommendationRestaurant[]
     >([]);
 
-    const [selectedRestaurantId, setSelectedRestaurantId] =
-        useState<string | null>(null);
+    const [
+        selectedRestaurantId,
+        setSelectedRestaurantId,
+    ] = useState<string | null>(null);
 
-    const [isLoading, setIsLoading] = useState(false);
-    const [hasCompletedSearch, setHasCompletedSearch] = useState(false);
-    const [errorMessage, setErrorMessage] =
-        useState<string | null>(null);
+    const [isLoading, setIsLoading] = useState(canSearch);
+
+    const [
+        hasCompletedSearch,
+        setHasCompletedSearch,
+    ] = useState(false);
+
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     const [
         effectiveRadiusMeters,
         setEffectiveRadiusMeters,
-    ] = useState<LocationRadiusMeters>(baseRadiusMeters);
+    ] = useState<LocationRadiusMeters>(
+        baseRadiusMeters,
+    );
 
     const requestSequenceRef = useRef(0);
+
+    const searchKey = JSON.stringify([
+        menuName,
+        String(latitude),
+        String(longitude),
+        baseRadiusMeters,
+        selectFirstRestaurant,
+    ]);
+
+    const [
+        previousSearchKey,
+        setPreviousSearchKey,
+    ] = useState(searchKey);
+
+    if (previousSearchKey !== searchKey) {
+        setPreviousSearchKey(searchKey);
+
+        setRestaurants([]);
+        setSelectedRestaurantId(null);
+        setErrorMessage(null);
+        setEffectiveRadiusMeters(baseRadiusMeters);
+        setHasCompletedSearch(false);
+        setIsLoading(canSearch);
+    }
 
     const resetSearchState = useCallback(() => {
         setRestaurants([]);
@@ -54,97 +90,102 @@ export function useRecommendationRestaurants({
         setHasCompletedSearch(false);
     }, [baseRadiusMeters]);
 
-    const loadRestaurants = useCallback(async () => {
-        if (
-            !menuName.trim() ||
-            !Number.isFinite(latitude) ||
-            !Number.isFinite(longitude)
-        ) {
-            resetSearchState();
-            return;
+    const loadRestaurants = useCallback(() => {
+        if (!canSearch) {
+            return Promise.resolve();
         }
 
         const currentRequestSequence =
-            requestSequenceRef.current + 1;
-
-        requestSequenceRef.current =
-            currentRequestSequence;
+            ++requestSequenceRef.current;
 
         const radiusSteps =
             createRestaurantSearchRadiusSteps(
                 baseRadiusMeters,
             );
 
-        try {
-            setIsLoading(true);
-            resetSearchState();
+        const searchAtRadius = (
+            index: number,
+        ): Promise<void> => {
+            const radiusMeters = radiusSteps[index];
 
-            for (const radiusMeters of radiusSteps) {
-                const data =
-                    await fetchRecommendationRestaurants({
-                        menuName,
-                        latitude,
-                        longitude,
-                        radiusMeters,
-                    });
-
-                if (
-                    requestSequenceRef.current !==
-                    currentRequestSequence
-                ) {
+            return fetchRecommendationRestaurants({
+                menuName,
+                latitude,
+                longitude,
+                radiusMeters,
+            }).then((data) => {
+                if (requestSequenceRef.current !== currentRequestSequence) {
                     return;
                 }
 
                 setEffectiveRadiusMeters(radiusMeters);
 
-                if (data.length === 0) {
-                    continue;
+                if (data.length > 0) {
+                    setRestaurants(data);
+
+                    setSelectedRestaurantId(
+                        selectFirstRestaurant
+                            ? data[0]?.id ?? null
+                            : null,
+                    );
+
+                    return;
                 }
 
-                setRestaurants(data);
-                setSelectedRestaurantId(
-                    selectFirstRestaurant
-                        ? data[0]?.id ?? null
-                        : null,
+                const nextIndex = index + 1;
+
+                if (nextIndex < radiusSteps.length) {
+                    return searchAtRadius(nextIndex);
+                }
+
+                setRestaurants([]);
+                setSelectedRestaurantId(null);
+                setHasCompletedSearch(true);
+            });
+        };
+
+        return searchAtRadius(0)
+            .catch((error: unknown) => {
+                if (requestSequenceRef.current !== currentRequestSequence) {
+                    return;
+                }
+
+                setRestaurants([]);
+                setSelectedRestaurantId(null);
+
+                setErrorMessage(
+                    error instanceof Error
+                        ? error.message
+                        : "주변 맛집을 불러오지 못했습니다.",
                 );
-
-                return;
-            }
-
-            setRestaurants([]);
-            setSelectedRestaurantId(null);
-            setHasCompletedSearch(true);
-        } catch (error) {
-            if (
-                requestSequenceRef.current !==
-                currentRequestSequence
-            ) {
-                return;
-            }
-
-            setRestaurants([]);
-            setSelectedRestaurantId(null);
-
-            setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : "주변 맛집을 불러오지 못했습니다.",
-            );
-        } finally {
-            if (
-                requestSequenceRef.current ===
-                currentRequestSequence
-            ) {
-                setIsLoading(false);
-            }
-        }
+            })
+            .finally(() => {
+                if (requestSequenceRef.current === currentRequestSequence) {
+                    setIsLoading(false);
+                }
+            });
     }, [
         baseRadiusMeters,
         latitude,
         longitude,
         menuName,
-        resetSearchState,
+        canSearch,
         selectFirstRestaurant,
+    ]);
+
+    const refetchRestaurants = useCallback(async () => {
+        resetSearchState();
+        setIsLoading(canSearch);
+
+        if (!canSearch) {
+            return;
+        }
+
+        await loadRestaurants();
+    }, [
+        canSearch,
+        loadRestaurants,
+        resetSearchState,
     ]);
 
     useEffect(() => {
@@ -192,6 +233,7 @@ export function useRecommendationRestaurants({
         selectedRestaurantId,
 
         searchContext,
+
         searchRadiusSteps:
             createRestaurantSearchRadiusSteps(
                 baseRadiusMeters,
@@ -205,6 +247,6 @@ export function useRecommendationRestaurants({
 
         selectRestaurant: setSelectedRestaurantId,
         clearRestaurantSelection,
-        refetchRestaurants: loadRestaurants,
+        refetchRestaurants,
     };
 }
