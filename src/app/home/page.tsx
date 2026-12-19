@@ -165,6 +165,14 @@ export default function HomePage() {
         setIsLocationModalOpen(true);
     };
 
+    const handleConfirmRecommendationStartAlert = () => {
+        closeAlertModal();
+
+        if (location === null) {
+            handleClickLocation();
+        }
+    };
+
     const handleSaveLocation = async (
         nextLocation: LocationSetting,
     ) => {
@@ -305,7 +313,7 @@ export default function HomePage() {
 
             <PersonalRecommendationStartAlertModal
                 isOpen={isAlertModalOpen}
-                onClose={closeAlertModal}
+                onClose={handleConfirmRecommendationStartAlert}
             />
         </>
     );
