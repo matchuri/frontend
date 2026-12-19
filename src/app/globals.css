@@ -67,3 +67,15 @@ body {
         transform: scale(0.8) rotate(45deg);
     }
 }
+
+@keyframes personalRecommendationRetryHighlight {
+    0%,
+    100% {
+        outline-offset: 2px;
+        outline-color: #FB6F00;
+    }
+    50% {
+        outline-offset: 5px;
+        outline-color: #FFD0AA;
+    }
+}

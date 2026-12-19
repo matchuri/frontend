@@ -4,11 +4,11 @@ import { personalRecommendationResultActionButtonsStyles } from "@/ui/styles/per
 interface PersonalRecommendationResultActionButtonsProps {
     readonly onRetryRecommendation: () => void;
     readonly onCompleteSelection: () => void;
-
     readonly canCompleteSelection: boolean;
     readonly isRetryRecommendationLoading?: boolean;
     readonly isCompleteSelectionLoading?: boolean;
     readonly isClosed?: boolean;
+    readonly isRetryHighlighted?: boolean;
 }
 
 export default function PersonalRecommendationResultActionButtons({
@@ -18,6 +18,7 @@ export default function PersonalRecommendationResultActionButtons({
     isRetryRecommendationLoading = false,
     isCompleteSelectionLoading = false,
     isClosed = false,
+    isRetryHighlighted = false,
 }: PersonalRecommendationResultActionButtonsProps) {
     const isActionLoading =
         isRetryRecommendationLoading || isCompleteSelectionLoading;
@@ -28,9 +29,11 @@ export default function PersonalRecommendationResultActionButtons({
                 type="button"
                 onClick={onRetryRecommendation}
                 disabled={isActionLoading || isClosed}
-                className={
-                    personalRecommendationResultActionButtonsStyles.retryRecommendationButton
-                }
+                className={`${personalRecommendationResultActionButtonsStyles.retryRecommendationButton} ${
+                    isRetryHighlighted && !isActionLoading && !isClosed
+                        ? personalRecommendationResultActionButtonsStyles.retryRecommendationButtonHighlighted
+                        : ""
+                }`}
             >
                 {isRetryRecommendationLoading ? (
                     "재요청 중..."

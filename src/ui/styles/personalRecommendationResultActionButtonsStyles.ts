@@ -13,6 +13,9 @@ export const personalRecommendationResultActionButtonsStyles = {
         "shadow-[0_4px_16px_rgba(15,23,42,0.10)] ring-1 ring-black/[0.05] " +
         "transition-all duration-200 hover:bg-gray-50 active:scale-[0.98] " +
         "disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 disabled:shadow-none",
+    retryRecommendationButtonHighlighted:
+        "outline-2 outline-offset-2 outline-[#FB6F00] " +
+        "motion-safe:animate-[personalRecommendationRetryHighlight_600ms_ease-in-out_3]",
     completeSelectionButton:
         "relative z-10 h-[52px] min-w-0 flex-1 rounded-[16px] text-[14px] font-semibold transition-all duration-200",
     completeSelectionButtonEnabled:
