@@ -9,6 +9,7 @@ import type { PersonalRecommendation } from "@/features/personalRecommendation/d
 import PersonalRecommendationResultCard from "@/features/personalRecommendation/ui/components/PersonalRecommendationResultCard";
 import PersonalRecommendationResultActionButtons from "@/features/personalRecommendation/ui/components/PersonalRecommendationResultActionButtons";
 import PersonalRecommendationSelectedResultContent from "@/features/personalRecommendation/ui/components/PersonalRecommendationSelectedResultContent";
+import PersonalRecommendationSelectionGuide from "@/features/personalRecommendation/ui/components/PersonalRecommendationSelectionGuide";
 
 import { personalRecommendationResultPageStyles } from "@/ui/styles/personalRecommendationResultPageStyles";
 
@@ -140,7 +141,7 @@ export default function PersonalRecommendationResultContent({
 
                 <section className={personalRecommendationResultPageStyles.resultSection}>
                     <div className={personalRecommendationResultPageStyles.resultHeader}>
-                        <div>
+                        <div className={personalRecommendationResultPageStyles.resultHeading}>
                             <span className={personalRecommendationResultPageStyles.resultEyebrow}>
                                 MATCHURI PICK
                             </span>
@@ -150,9 +151,9 @@ export default function PersonalRecommendationResultContent({
                             </h2>
                         </div>
 
-                        <span className={personalRecommendationResultPageStyles.selectionGuide}>
-                            취향인 메뉴 하나를 선택해 주세요
-                        </span>
+                        {!isClosed && (
+                            <PersonalRecommendationSelectionGuide />
+                        )}
                     </div>
 
                     <div className={personalRecommendationResultPageStyles.cardList}>

@@ -52,7 +52,7 @@ export default function PersonalRecommendationResultActionButtons({
                         : personalRecommendationResultActionButtonsStyles.completeSelectionButtonDisabled
                 }`}
             >
-                {isClosed ? "선택 완료됨" : "선택 완료"}
+                {isClosed ? "선택 완료됨" : "이 메뉴로 선택"}
             </button>
         </div>
     );

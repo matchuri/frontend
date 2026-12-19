@@ -40,10 +40,26 @@ export const personalRecommendationResultPageStyles = {
 
     // Result
     resultSection: "flex flex-col gap-4",
-    resultHeader: "flex items-end justify-between px-1",
-    resultEyebrow: "text-[10px] font-bold tracking-[0.14em] text-[#FB6F00]",
+    resultHeader: "flex flex-col gap-3 px-1",
+    resultHeading: "shrink-0",
+    resultEyebrow: "text-[10px] font-bold tracking-[0.14em] text-gray-400",
     resultTitle: "mt-1 text-[20px] font-bold tracking-[-0.03em] text-gray-900",
-    selectionGuide: "pb-0.5 text-[11px] font-medium text-gray-400",
+    selectionGuide:
+        "flex min-w-0 items-center gap-2 rounded-xl " +
+        "border border-[#FFE7D3] bg-[#FFF8F2] px-3 py-2.5 " +
+        "text-[13px] font-medium leading-5 text-[#92400E]",
+    selectionGuideInfo: "relative shrink-0",
+    selectionGuideInfoButton:
+        "flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[#FB6F00] " +
+        "transition-colors hover:bg-[#FFE7D3] " +
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FB6F00]",
+    selectionGuideTooltip:
+        "absolute left-0 top-full z-20 w-[260px] max-w-[calc(100vw_-_80px)] pt-2",
+    selectionGuideTooltipContent:
+        "rounded-xl bg-gray-800 px-4 py-3 text-left " +
+        "shadow-[0_4px_16px_rgba(15,23,42,0.15)]",
+    selectionGuideTooltipTitle: "text-[13px] font-semibold leading-5 text-white",
+    selectionGuideTooltipDescription: "mt-2 text-[12px] font-normal leading-5 text-gray-200",
     cardList: "flex flex-col gap-4",
     guideText: "px-2 text-center text-[11px] leading-5 text-gray-400",
 
