@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowUp } from "lucide-react";
 
 import { accessTokenAtom } from "@/features/auth/application/selectors/authSelectors";
 import {
@@ -13,7 +13,6 @@ import {
 } from "@/features/group/application/selectors/groupDetailSelectors";
 
 import { useGroupRealtimeEvents } from "@/features/group/application/hooks/useGroupRealtimeEvents";
-
 import type { GroupRecommendationVoteUpdatedEvent } from "@/features/group/infrastructure/sse/dto/GroupRecommendationVoteUpdatedEvent";
 import type { GroupRecommendationFinalizedEvent } from "@/features/group/infrastructure/sse/dto/GroupRecommendationFinalizedEvent";
 
@@ -23,6 +22,7 @@ import { useGroupDetail } from "@/features/group/application/hooks/useGroupDetai
 import { useGroupRecommendationSessionDetail } from "@/features/groupRecommendation/application/hooks/useGroupRecommendationSessionDetail";
 import { useVoteGroupRecommendationCandidate } from "@/features/groupRecommendation/application/hooks/useVoteGroupRecommendationCandidate";
 import { useFinalizeGroupRecommendation } from "@/features/groupRecommendation/application/hooks/useFinalizeGroupRecommendation";
+import { useGroupRecommendationVoteStatusScroll } from "@/features/groupRecommendation/application/hooks/useGroupRecommendationVoteStatusScroll";
 
 import {
     groupRecommendationSessionDetailAtomValue,
@@ -59,6 +59,12 @@ function GroupRecommendationResultPageContent() {
     const groupDetailErrorMessage = useAtomValue(groupDetailErrorMessageAtom);
     const [selectedVote, setSelectedVote] = useState<{ sessionId: number; candidateId: number | null } | null>(null);
 
+    const {
+        voteStatusRef,
+        isVoteStatusOutOfView,
+        scrollToVoteStatus,
+    } = useGroupRecommendationVoteStatusScroll();
+
     // 중복 VOTE_UPDATED 이벤트 처리 방지용 ref
     const handledVoteUpdatedEventIds = useRef<Set<string>>(new Set());
     const handledFinalizedEventIds = useRef<Set<string>>(new Set());
@@ -66,7 +72,6 @@ function GroupRecommendationResultPageContent() {
     const setSessionDetailState = useSetAtom(groupRecommendationSessionDetailAtom);
 
     const { refetchGroupDetail } = useGroupDetail(groupId);
-
     const { refetchSessionDetail } = useGroupRecommendationSessionDetail(groupId, sessionId);
 
     const { isVoting, vote } = useVoteGroupRecommendationCandidate({
@@ -109,9 +114,9 @@ function GroupRecommendationResultPageContent() {
                         ...prev.data,
                         voteProgress: {
                             totalMemberCount:
-                                event.payload.voteProgress.totalMemberCount,
+                            event.payload.voteProgress.totalMemberCount,
                             votedMemberCount:
-                                event.payload.voteProgress.votedMemberCount,
+                            event.payload.voteProgress.votedMemberCount,
                             allReady: undefined,
                         },
                     },
@@ -167,11 +172,11 @@ function GroupRecommendationResultPageContent() {
                             finalCandidate ??
                             {
                                 candidateId:
-                                    event.payload.finalCandidate.candidateId,
+                                event.payload.finalCandidate.candidateId,
                                 menuId:
-                                    event.payload.finalCandidate.menuItemId,
+                                event.payload.finalCandidate.menuItemId,
                                 menuName:
-                                    event.payload.finalCandidate.menuName,
+                                event.payload.finalCandidate.menuName,
                                 rankNo: 1,
                                 score: 0,
                                 voteCount: 0,
@@ -377,18 +382,26 @@ function GroupRecommendationResultPageContent() {
                 className={`${groupRecommendationResultPageStyles.content} ${
                     !isFinalized
                         ? groupRecommendationResultPageStyles.contentWithVoteAction
-                        : ""
+                        : groupRecommendationResultPageStyles.contentWithScrollAction
                 }`}
             >
-                <GroupRecommendationResultVoteStatusCard
-                    totalMemberCount={totalMemberCount}
-                    votedMemberCount={votedMemberCount}
-                    isOwner={isOwner}
-                    isVoteClosed={isFinalized}
-                    isFinalizing={isFinalizing}
-                    onClickCloseVote={handleClickCloseVote}
-                    onClickMoveVoteResult={handleClickMoveVoteResult}
-                />
+                <div
+                    ref={voteStatusRef}
+                    tabIndex={-1}
+                    role="region"
+                    aria-label="투표 진행 현황"
+                    className={groupRecommendationResultPageStyles.voteStatusScrollTarget}
+                >
+                    <GroupRecommendationResultVoteStatusCard
+                        totalMemberCount={totalMemberCount}
+                        votedMemberCount={votedMemberCount}
+                        isOwner={isOwner}
+                        isVoteClosed={isFinalized}
+                        isFinalizing={isFinalizing}
+                        onClickCloseVote={handleClickCloseVote}
+                        onClickMoveVoteResult={handleClickMoveVoteResult}
+                    />
+                </div>
 
                 <GroupRecommendationResultMemberList members={members} />
 
@@ -436,6 +449,30 @@ function GroupRecommendationResultPageContent() {
                         className={groupRecommendationResultPageStyles.voteButton}
                     >
                         {isVoting ? (hasVoted ? "투표 변경 중..." : "투표 중...") : hasVoted ? "투표 변경하기" : "투표하기"}
+                    </button>
+                </div>
+            )}
+
+            {isVoteStatusOutOfView && (
+                <div
+                    className={`${groupRecommendationResultPageStyles.voteStatusScrollAction} ${
+                        !isFinalized
+                            ? groupRecommendationResultPageStyles.voteStatusScrollActionWithVote
+                            : groupRecommendationResultPageStyles.voteStatusScrollActionWithoutVote
+                    }`}
+                >
+                    <button
+                        type="button"
+                        onClick={scrollToVoteStatus}
+                        className={groupRecommendationResultPageStyles.voteStatusScrollButton}
+                        aria-label="투표 진행 현황으로 이동"
+                        title="투표 진행 현황으로 이동"
+                    >
+                        <ArrowUp
+                            size={22}
+                            strokeWidth={2}
+                            aria-hidden="true"
+                        />
                     </button>
                 </div>
             )}
