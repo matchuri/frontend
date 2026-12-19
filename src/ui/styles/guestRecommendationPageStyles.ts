@@ -44,7 +44,7 @@ export const guestRecommendationPageStyles = {
         "shadow-[0_2px_8px_rgba(0,0,0,0.035)]",
 
     searchBar:
-        "flex h-12 items-center gap-2 rounded-xl border border-gray-200 " +
+        "relative flex h-12 items-center gap-2 rounded-xl border border-gray-200 " +
         "bg-gray-50 px-3 transition-colors " +
         "focus-within:border-[#FB6F00] focus-within:bg-white",
     searchIcon: "shrink-0 text-gray-400",
