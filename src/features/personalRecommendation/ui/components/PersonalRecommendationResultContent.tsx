@@ -9,6 +9,8 @@ import type { PersonalRecommendation } from "@/features/personalRecommendation/d
 import PersonalRecommendationResultCard from "@/features/personalRecommendation/ui/components/PersonalRecommendationResultCard";
 import PersonalRecommendationResultActionButtons from "@/features/personalRecommendation/ui/components/PersonalRecommendationResultActionButtons";
 import PersonalRecommendationSelectedResultContent from "@/features/personalRecommendation/ui/components/PersonalRecommendationSelectedResultContent";
+import PersonalRecommendationSelectionGuide from "@/features/personalRecommendation/ui/components/PersonalRecommendationSelectionGuide";
+import PersonalRecommendationExitConfirmModal from "@/features/personalRecommendation/ui/components/PersonalRecommendationExitConfirmModal";
 
 import { personalRecommendationResultPageStyles } from "@/ui/styles/personalRecommendationResultPageStyles";
 
@@ -29,6 +31,8 @@ interface PersonalRecommendationResultContentProps {
     readonly onClickRestaurant: (candidateId: number) => void;
 }
 
+const RETRY_HIGHLIGHT_DURATION_MS = 1800;
+
 export default function PersonalRecommendationResultContent({
     recommendation,
     keywords,
@@ -45,6 +49,8 @@ export default function PersonalRecommendationResultContent({
         useState<number | null>(
             recommendation.selectedCandidateId ?? null,
         );
+    const [isExitModalOpen, setIsExitModalOpen] = useState(false);
+    const [isRetryHighlighted, setIsRetryHighlighted] = useState(false);
 
     const isClosed = recommendation.status !== "OPEN";
 
@@ -60,6 +66,50 @@ export default function PersonalRecommendationResultContent({
                 : "개인 메뉴 추천: 메뉴 추천 결과 | 맛추리";
     }, [isClosed, selectedCandidate]);
 
+    useEffect(() => {
+        if (!isRetryHighlighted) {
+            return;
+        }
+
+        const timeoutId = window.setTimeout(() => {
+            setIsRetryHighlighted(false);
+        }, RETRY_HIGHLIGHT_DURATION_MS);
+
+        return () => {
+            window.clearTimeout(timeoutId);
+        };
+    }, [isRetryHighlighted]);
+
+    const handleBack = () => {
+        if (isClosed) {
+            onBack();
+            return;
+        }
+
+        if (isCompleting || isRerolling) {
+            return;
+        }
+
+        setIsRetryHighlighted(false);
+        setIsExitModalOpen(true);
+    };
+
+    const handleConfirmExit = () => {
+        setIsExitModalOpen(false);
+        onBack();
+    };
+
+    const handleStay = () => {
+        setIsExitModalOpen(false);
+        setIsRetryHighlighted(true);
+    };
+
+    const handleRetryRecommendation = async () => {
+        setIsRetryHighlighted(false);
+
+        await onRetryRecommendation();
+    };
+
     const handleSelectCandidate = (candidateId: number) => {
         setSelectedCandidateId((currentCandidateId) =>
             currentCandidateId === candidateId
@@ -73,6 +123,8 @@ export default function PersonalRecommendationResultContent({
             alert("추천 메뉴를 먼저 선택해 주세요.");
             return;
         }
+
+        setIsRetryHighlighted(false);
 
         await onCompleteSelection(selectedCandidateId);
     };
@@ -94,7 +146,8 @@ export default function PersonalRecommendationResultContent({
             <header className={personalRecommendationResultPageStyles.header}>
                 <button
                     type="button"
-                    onClick={onBack}
+                    onClick={handleBack}
+                    disabled={!isClosed && (isCompleting || isRerolling)}
                     className={personalRecommendationResultPageStyles.backButton}
                     aria-label="홈으로 돌아가기"
                 >
@@ -140,7 +193,7 @@ export default function PersonalRecommendationResultContent({
 
                 <section className={personalRecommendationResultPageStyles.resultSection}>
                     <div className={personalRecommendationResultPageStyles.resultHeader}>
-                        <div>
+                        <div className={personalRecommendationResultPageStyles.resultHeading}>
                             <span className={personalRecommendationResultPageStyles.resultEyebrow}>
                                 MATCHURI PICK
                             </span>
@@ -150,9 +203,9 @@ export default function PersonalRecommendationResultContent({
                             </h2>
                         </div>
 
-                        <span className={personalRecommendationResultPageStyles.selectionGuide}>
-                            취향인 메뉴 하나를 선택해 주세요
-                        </span>
+                        {!isClosed && (
+                            <PersonalRecommendationSelectionGuide />
+                        )}
                     </div>
 
                     <div className={personalRecommendationResultPageStyles.cardList}>
@@ -175,12 +228,19 @@ export default function PersonalRecommendationResultContent({
             </div>
 
             <PersonalRecommendationResultActionButtons
-                onRetryRecommendation={onRetryRecommendation}
+                onRetryRecommendation={handleRetryRecommendation}
                 onCompleteSelection={handleCompleteSelection}
                 canCompleteSelection={selectedCandidateId !== null}
                 isRetryRecommendationLoading={isRerolling}
                 isCompleteSelectionLoading={isCompleting}
                 isClosed={isClosed}
+                isRetryHighlighted={isRetryHighlighted}
+            />
+
+            <PersonalRecommendationExitConfirmModal
+                isOpen={isExitModalOpen && !isClosed}
+                onLeave={handleConfirmExit}
+                onStay={handleStay}
             />
         </main>
     );
