@@ -12,8 +12,9 @@ export const groupRecommendationResultPageStyles = {
     headerSpacer: "h-10 w-10",
 
     // Content
-    content: "flex flex-1 flex-col gap-7 px-5 pb-10 pt-6",
-    contentWithVoteAction: "pb-[calc(118px+env(safe-area-inset-bottom))]",
+    content: "flex flex-1 flex-col gap-7 px-5 pt-6",
+    contentWithVoteAction: "pb-[calc(148px+env(safe-area-inset-bottom))]",
+    contentWithScrollAction: "pb-[calc(88px+env(safe-area-inset-bottom))]",
     stateContainer: "flex min-h-full flex-col items-center justify-center gap-4 px-5",
     stateText: "text-center text-[13px] text-gray-500",
     errorText: "text-center text-[13px] text-red-500",
@@ -22,6 +23,7 @@ export const groupRecommendationResultPageStyles = {
         "bg-white px-5 text-[13px] font-semibold text-gray-600 hover:bg-gray-50",
 
     // Vote status
+    voteStatusScrollTarget: "scroll-mt-20",
     voteStatusCard:
         "rounded-[20px] border border-gray-100 bg-white px-5 py-5 " +
         "shadow-[0_2px_10px_rgba(0,0,0,0.035)]",
@@ -45,28 +47,23 @@ export const groupRecommendationResultPageStyles = {
     memberSectionHeader: "flex items-center justify-between",
     memberStatusTitle: "text-[16px] font-bold text-gray-900",
     memberSectionCount: "text-[12px] font-medium text-gray-400",
-
     memberList:
         "flex w-full min-w-0 gap-3 overflow-x-auto overscroll-x-contain pb-2 pt-1 " +
         "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
     memberItem: "flex w-[88px] shrink-0 flex-col items-center gap-3 text-center",
-
     memberAvatarWrapper:
         "relative h-[clamp(52px,15vw,64px)] w-[clamp(52px,15vw,64px)] shrink-0",
     memberAvatar:
         "relative flex h-full w-full items-center justify-center overflow-hidden " +
         "rounded-full bg-orange-50 text-gray-400",
     memberAvatarImage: "rounded-full object-cover",
-
     memberVoteCheck:
         "absolute -bottom-0.5 -right-0.5 z-10 flex h-6 w-6 items-center " +
         "justify-center rounded-full border-[3px] border-white bg-[#169B53] text-white",
-
     memberInfo: "flex w-full min-w-0 flex-col items-center gap-1",
     memberNameRow: "flex w-full min-w-0 items-center justify-center gap-1",
     memberNickname: "min-w-0 truncate text-[12px] font-semibold text-gray-900",
     myLabel: "shrink-0 text-[12px] font-medium text-gray-700",
-
     memberStatusReady: "text-[11px] font-medium text-[#169B53]",
     memberStatusWaiting: "text-[11px] font-medium text-gray-400",
 
@@ -117,4 +114,16 @@ export const groupRecommendationResultPageStyles = {
         "animate-[guestCtaFloat_2.4s_ease-in-out_infinite] motion-reduce:animate-none " +
         "disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none " +
         "disabled:animate-none",
+
+    // Floating vote status scroll button
+    voteStatusScrollAction:
+        "pointer-events-none fixed inset-x-0 z-[51] mx-auto w-full max-w-[480px] " +
+        "flex items-center justify-center px-5",
+    voteStatusScrollActionWithVote: "bottom-[calc(88px+env(safe-area-inset-bottom))]",
+    voteStatusScrollActionWithoutVote: "bottom-[calc(20px+env(safe-area-inset-bottom))]",
+    voteStatusScrollButton:
+        "pointer-events-auto flex h-11 w-11 shrink-0 cursor-pointer " +
+        "items-center justify-center rounded-full border border-[#FFE7D3] bg-white text-[#FB6F00] " +
+        "shadow-[0_4px_16px_rgba(15,23,42,0.12)] transition-colors hover:bg-[#FFF8F2] " +
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FB6F00]",
 } as const;
